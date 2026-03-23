@@ -111,7 +111,6 @@ const generateQR = (amount, currencyCode = 'usd', billNumber = '') => {
  */
 const verifyPayment = async (md5) => {
     const token = process.env.BAKONG_TOKEN;
-
     const baseUrl = process.env.BAKONG_API_URL || 'https://api-bakong.nbc.gov.kh';
 
     const headers = {
@@ -121,20 +120,34 @@ const verifyPayment = async (md5) => {
         headers['Authorization'] = `Bearer ${token}`;
     }
 
-    const res = await fetch(`${baseUrl}/v1/check_transaction_by_md5`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({md5})
-    });
+    try {
+        const res = await fetch(`${baseUrl}/v1/check_transaction_by_md5`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({md5})
+        });
 
-    console.log('[Bakong] Checking MD5:', md5);
-    const json = await res.json();
-    console.log('[Bakong Check] Response:', JSON.stringify(json, null, 2));
+        console.log('[Bakong] Checking MD5:', md5);
 
-    // responseCode === 0 and a non-null data object means payment confirmed
-    const isPaid = json ?. responseCode === 0 && !! json ?. data;
+        const contentType = res.headers.get('content-type');
+        if (!res.ok || !contentType || !contentType.includes('application/json')) {
+            const text = await res.text();
+            console.error(`[Bakong Check] API Error: ${res.status} ${res.statusText}`);
+            console.error(`[Bakong Check] Response Body: ${text.slice(0, 200)}...`);
+            return { isPaid: false, error: `Bakong API returned ${res.status}: ${res.statusText}` };
+        }
 
-    return {isPaid, data: json};
+        const json = await res.json();
+        console.log('[Bakong Check] Response:', JSON.stringify(json, null, 2));
+
+        // responseCode === 0 and a non-null data object means payment confirmed
+        const isPaid = json?.responseCode === 0 && !!json?.data;
+
+        return {isPaid, data: json};
+    } catch (err) {
+        console.error('[Bakong Check] Fetch error:', err.message);
+        return { isPaid: false, error: err.message };
+    }
 };
 
 module.exports = {

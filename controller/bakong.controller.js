@@ -126,7 +126,10 @@ const checkPaymentStatus = async (req, res) => {
                     const verification = await verifyPayment(session.md5);
 
                     if (! verification.isPaid) {
-                        return res.status(200).json({isPaid: false, message: 'Payment not yet received.'});
+                        return res.status(200).json({
+                            isPaid: false, 
+                            message: verification.error || 'Payment not yet received.'
+                        });
                     }
 
                     // ── Payment confirmed — create Sale ──────────────────────
