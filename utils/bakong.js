@@ -121,6 +121,25 @@ const verifyPayment = async (md5) => {
     }
 
     try {
+        // --- Development Simulation Mode ---
+        // If BAKONG_TEST_MODE is true, we bypass the real NBC call and simulate success.
+        // This is useful for testing the success UI/Sale creation when on a blocked IP (like Render).
+        if (process.env.BAKONG_TEST_MODE === 'true') {
+            console.warn('[Bakong Check] SIMULATION MODE ACTIVE. Skipping real NBC call.');
+            // We return responseCode 0 and simulated data.
+            const simulatedJson = {
+                responseCode: 0,
+                message: "Pay success (Simulated)",
+                data: {
+                    hash: md5,
+                    externalTransactionId: "SIM_" + Date.now(),
+                    amount: 0.05,
+                    currency: "USD"
+                }
+            };
+            return { isPaid: true, data: simulatedJson };
+        }
+
         const res = await fetch(`${baseUrl}/v1/check_transaction_by_md5`, {
             method: 'POST',
             headers,
@@ -134,7 +153,10 @@ const verifyPayment = async (md5) => {
             const text = await res.text();
             console.error(`[Bakong Check] API Error: ${res.status} ${res.statusText}`);
             console.error(`[Bakong Check] Response Body: ${text.slice(0, 200)}...`);
-            return { isPaid: false, error: `Bakong API returned ${res.status}: ${res.statusText}` };
+            return {
+                isPaid: false,
+                error: `Bakong API returned ${res.status}: ${res.statusText}. Your server IP might be blocked by NBC (Cambodia).`
+            };
         }
 
         const json = await res.json();
