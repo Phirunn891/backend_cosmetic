@@ -11,7 +11,7 @@ connectDB();
 // Middleware
 app.use(cors({
     origin: [
-        "https://frontend-cosmetic.vercel.app", "http://localhost:4200"
+        "https://frontend-cosmetic.vercel.app", "https://backend-cosmetic-41sv.onrender.com/api/bakong/check"
     ],
     methods: [
         "GET",
